@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitCheck Studio — Virtual Try-On & Return-Risk Coach</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #111115; color: #f4f4f5; }
+    header { padding: 16px 24px; border-bottom: 1px solid #27272a; display: flex; justify-content: space-between; align-items: center; }
+    main { max-width: 1020px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 360px 1fr; gap: 20px; }
+    @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+    .card { background: #18181b; border: 1px solid #27272a; border-radius: 12px; padding: 16px; }
+    label { display: block; font-size: 13px; color: #a1a1aa; margin-bottom: 5px; }
+    select, input, button { width: 100%; padding: 10px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #3f3f46; background: #09090b; color: #fafafa; box-sizing: border-box; font: inherit; }
+    button { background: #ec4899; border: none; font-weight: 700; cursor: pointer; }
+    img { max-width: 100%; border-radius: 10px; border: 1px solid #3f3f46; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 style="margin:0;font-size:20px;">FitCheck Studio — Try-On Commerce & Wardrobe Fit Coach</h1>
+    <span id="mode" style="font-size:12px;color:#f472b6;">Loading...</span>
+  </header>
+  <main>
+    <section class="card">
+      <label for="garment">Select Garment</label>
+      <select id="garment">
+        <option value="linen_overshirt_olive">Relaxed Linen Overshirt (Olive)</option>
+        <option value="tailored_blazer_navy">Structured Navy Blazer</option>
+        <option value="merino_knit_terracotta">Merino Crewneck Knit (Terracotta)</option>
+      </select>
+      <label for="chest">Chest Measurement (cm)</label>
+      <input id="chest" type="number" value="98" min="75" max="140">
+      <label for="fit">Fit Preference</label>
+      <select id="fit">
+        <option value="tailored">Tailored</option>
+        <option value="regular" selected>Regular</option>
+        <option value="relaxed">Relaxed</option>
+      </select>
+      <label for="photo">Upload Person Photo (optional; generates silhouette if omitted)</label>
+      <input id="photo" type="file" accept="image/*">
+      <button onclick="runTryOn()">Preview Try-On & Fit Risk</button>
+    </section>
+
+    <section class="card" id="result">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;">
+        <div><img id="previewImg" alt="Try-on preview"></div>
+        <div>
+          <h2 id="gName" style="margin-top:0;">-</h2>
+          <p><strong>Recommended Size:</strong> <span id="recSize">-</span></p>
+          <p><strong>Return Risk:</strong> <span id="risk">-</span></p>
+          <p id="fitNote" style="color:#d4d4d8;"></p>
+          <p><strong>Capsule Pairings:</strong> <span id="pairs">-</span></p>
+          <p id="src" style="font-size:12px;color:#a1a1aa;"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    async function runTryOn() {
+      const fd = new FormData();
+      fd.append('garment_id', document.getElementById('garment').value);
+      fd.append('chest_cm', document.getElementById('chest').value);
+      fd.append('fit_pref', document.getElementById('fit').value);
+      const f = document.getElementById('photo').files[0];
+      if (f) fd.append('person_image', f);
+      const res = await fetch('/api/tryon', {method: 'POST', body: fd});
+      const data = await res.json();
+      document.getElementById('mode').textContent = data.mode;
+      document.getElementById('previewImg').src = data.preview_data_uri;
+      document.getElementById('gName').textContent = data.fit_analysis.garment;
+      document.getElementById('recSize').textContent = `${data.fit_analysis.recommended_size} (${data.fit_analysis.garment_chest_cm} cm, +${data.fit_analysis.ease_cm} cm ease)`;
+      document.getElementById('risk').textContent = data.fit_analysis.return_risk;
+      document.getElementById('fitNote').textContent = data.fit_analysis.fit_note;
+      document.getElementById('pairs').textContent = data.fit_analysis.capsule_pairings.join(' · ');
+      document.getElementById('src').textContent = data.source;
+    }
+    runTryOn();
+  </script>
+</body>
+</html>
